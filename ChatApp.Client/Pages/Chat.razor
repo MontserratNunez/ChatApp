@@ -1,0 +1,79 @@
+@page "/chat"
+
+@using ChatApp.Client.Components
+@using ChatApp.Client.Contracts.Rooms
+@using ChatApp.Client.Services
+@using Microsoft.AspNetCore.Authorization
+
+@attribute [Authorize]
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@inject RoomApiClient RoomApi
+
+<PageTitle>Chat</PageTitle>
+
+<h1>Salas</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<EditForm Model="newRoom" OnValidSubmit="CreateRoomAsync" class="mb-4">
+    <DataAnnotationsValidator />
+    <div class="input-group">
+        <InputText @bind-Value="newRoom.Name" class="form-control" placeholder="Nombre de la nueva sala" aria-label="Nombre de la nueva sala" />
+        <button type="submit" class="btn btn-primary" disabled="@busy">Crear sala</button>
+    </div>
+    <ValidationMessage For="() => newRoom.Name" />
+</EditForm>
+
+@if (rooms is null)
+{
+    @if (error is null)
+    {
+        <p>Cargando salas...</p>
+    }
+}
+else
+{
+    <RoomList Rooms="rooms" Disabled="busy" OnJoin="JoinRoomAsync" />
+}
+
+@code {
+    private List<RoomDto>? rooms;
+    private CreateRoomRequest newRoom = new();
+    private string? error;
+    private bool busy;
+
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task CreateRoomAsync() => RunAsync(async () =>
+    {
+        await RoomApi.CreateRoomAsync(newRoom);
+        newRoom = new();
+    });
+
+    private Task JoinRoomAsync(Guid roomId) => RunAsync(() => RoomApi.JoinRoomAsync(roomId));
+
+    // Ejecuta una accion y despues recarga la lista
+    private async Task RunAsync(Func<Task> action)
+    {
+        busy = true;
+        error = null;
+
+        try
+        {
+            await action();
+            rooms = await RoomApi.GetRoomsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            error = "No se pudo completar la operación. Revisa tu conexión o vuelve a iniciar sesión.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -4,6 +4,8 @@ using ChatApp.Client.Pages;
 using ChatApp.Components;
 using ChatApp.Components.Account;
 using ChatApp.Data;
+using ChatApp.Endpoints;
+using ChatApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +40,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddDefaultTokenProviders();
 
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.Services.AddScoped<RoomService>();
 
 var app = builder.Build();
 
@@ -68,5 +71,6 @@ app.MapRazorComponents<App>()
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
+app.MapRoomEndpoints();
 
 app.Run();
